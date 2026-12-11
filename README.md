@@ -1,4 +1,4 @@
-# University Enrollment & Billing System — OOP Refactoring
+# Final-Req-ITMC212
 
 Refactored multi-file Object-Oriented Java implementation of the legacy monolithic `UniversityLegacySystem.java`, accompanied by the DCS LaTeX Technical Manuscript.
 
