@@ -1,0 +1,61 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Object-Oriented Methodology}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Refactoring Process Overview}
+To turn the single-file \texttt{UniversityLegacySystem.java} into a clean, multi-file OOP project without breaking any console features, our team followed five step-by-step phases based on standard refactoring practices. Each phase fixed a specific set of problems while keeping the core university rules intact.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    scale=0.85, transform shape,
+    phase/.style={rectangle, draw=black, thick, rounded corners=4pt, fill=blue!8, minimum width=2.6cm, minimum height=1.2cm, align=center, font=\footnotesize\bfseries},
+    arr/.style={-{Stealth[length=6pt]}, thick}
+]
+    \node[phase] (p1) at (0,0) {Phase 1\\Legacy Audit\\\& Mapping};
+    \node[phase] (p2) at (3.2,0) {Phase 2\\Interface\\Segregation};
+    \node[phase] (p3) at (6.4,0) {Phase 3\\Strategies \&\\Value Objects};
+    \node[phase] (p4) at (9.6,0) {Phase 4\\Hierarchy \&\\Encapsulation};
+    \node[phase] (p5) at (12.8,0) {Phase 5\\Controller \&\\Testing};
+
+    \draw[arr] (p1) -- (p2);
+    \draw[arr] (p2) -- (p3);
+    \draw[arr] (p3) -- (p4);
+    \draw[arr] (p4) -- (p5);
+\end{tikzpicture}
+\caption{Five-Phase Object-Oriented Refactoring Workflow}
+\label{fig:methodology-phases}
+\end{figure}
+
+\section{Step-by-Step Execution}
+
+\subsection{Phase 1: Code Audit and Rule Mapping}
+First, we read through \texttt{UniversityLegacySystem.java} and listed every rule we needed to keep: tuition rates (PHP 1,500/unit for Undergrad, PHP 2,800/unit for Grad and TA, PHP 5,000 + PHP 7,500 for Exchange, PHP 2,000/course for Auditor), unit limits (24 vs.\ 12 units), clearance checks, and the five sample records. We also logged every bug to fix, including the hardcoded \texttt{totalUnits -= 3} drop bug and the Option 7 \texttt{ClassCastException} crash.
+
+\subsection{Phase 2: Package Setup and Interface Segregation}
+Next, we created six packages under \texttt{edu.university.enrollment}: \texttt{interfaces}, \texttt{model}, \texttt{strategy}, \texttt{service}, \texttt{controller}, and \texttt{util}. We broke the bloated \texttt{UniversityEntityOperations} interface into five small, focused interfaces:
+\begin{itemize}
+    \item \texttt{Enrollable} (enrolling, dropping, and viewing courses);
+    \item \texttt{Billable} (gross fees, net balance, payments, and total paid);
+    \item \texttt{Clearable} (checking clearance status and printing the clearance result);
+    \item \texttt{GrantEligible} (applying grants/discounts and returning the right input prompt);
+    \item \texttt{Compensated} (getting/updating a TA's monthly stipend and applying stipend raises).
+\end{itemize}
+
+\subsection{Phase 3: Strategy Classes and Value Objects}
+We moved all tuition formulas into \texttt{BillingStrategy} classes (\texttt{PerUnitBillingStrategy}, \texttt{FlatExchangeBillingStrategy}, \texttt{AuditPerCourseBillingStrategy}) and all scholarship/discount rules into \texttt{GrantPolicy} classes (\texttt{PercentageDiscountPolicy}, \texttt{FlatGrantPolicy}, \texttt{SurchargeDiscountPolicy}). We also created the immutable \texttt{Course} class and the \texttt{VisaStatus} enum to replace fragile raw strings.
+
+\subsection{Phase 4: Inheritance Hierarchy and Encapsulation}
+We built the two abstract base classes: \texttt{UniversityPerson} for common identity, course storage, dynamic unit counting, and payments; and \texttt{AcademicStudent} for credit-bearing unit limits. Then we rewrote all five concrete models with strictly \texttt{private} fields, \texttt{super(...)} constructor chaining, validated setters, and polymorphic summary methods. Listing \ref{lst:polymorphism} shows how calling \texttt{getListSummary()} replaced the old \texttt{if-else instanceof} chain in Option 1.
+
+\begin{lstlisting}[caption={Replacing Legacy Type-Checking Chains with Polymorphism},label={lst:polymorphism}]
+private void handleListAllRecords() {
+    List<UniversityPerson> records = registry.getAllRecords();
+    for (int i = 0; i < records.size(); i++) {
+        System.out.println(i + ": " + records.get(i).getListSummary());
+    }
+}
+\end{lstlisting}
+
+\subsection{Phase 5: Controller Cleanup and Testing}
+Finally, we separated record storage into \texttt{UniversityRegistryService}, safe input parsing into \texttt{ConsoleInputHelper}, and menu handling into \texttt{ConsoleMenuController}, all wired together in \texttt{Main}. We added Drop Course as Option 4 in the menu and added safe \texttt{instanceof} checks in Option 8 so mismatched updates show a clean error instead of crashing. We then compiled and tested the full console workflow on OpenJDK 21.

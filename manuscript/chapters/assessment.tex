@@ -1,0 +1,48 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{System Assessment and Refactoring Objectives}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Context of the Legacy Codebase}
+The original program, \texttt{UniversityLegacySystem.java}, is a console-based Java application used by a university's Registrar and Finance offices. It handles registration, course enrollment, tuition billing, grants or stipends, payments, and exam clearance for five types of users:
+\begin{itemize}
+    \item \textbf{Regular Undergraduate Students (\texttt{RegularUndergrad}):} Can enroll in up to 24 units, pay PHP 1,500 per unit plus a PHP 4,500 misc fee, and can get a percentage-based scholarship discount.
+    \item \textbf{Graduate Students (\texttt{GraduateStudent}):} Can enroll in up to 12 units, have a thesis topic, pay PHP 2,800 per unit plus a PHP 6,000 lab and library fee, and can get a flat research grant in PHP.
+    \item \textbf{International Exchange Students (\texttt{InternationalExchangeStudent}):} Must have an \texttt{ACTIVE} visa to enroll or get cleared. They pay a flat PHP 5,000 admin fee plus a PHP 7,500 foreign surcharge, with partner MOU discounts applied only to the surcharge.
+    \item \textbf{Teaching Assistants (\texttt{TeachingAssistant}):} Graduate-level students who assist a class. They pay graduate tuition (PHP 2,800/unit + PHP 6,000) and receive a PHP 18,000 monthly stipend that offsets their balance.
+    \item \textbf{External Auditors (\texttt{ExternalAuditor}):} Non-credit learners from partner organizations. They pay a flat PHP 2,000 per audited course, can receive a corporate discount, get a Certificate of Attendance instead of a transcript, and hold a Library/Campus pass.
+\end{itemize}
+
+Even though the program runs and has a working menu, its code is hard to maintain because all interfaces, classes, record storage, and menu logic are placed inside one file.
+
+\section{Audit of Architectural Problems and Bugs}
+When we reviewed \texttt{UniversityLegacySystem.java}, we found six major design problems and bugs that break core Object-Oriented Programming (OOP) and SOLID rules:
+
+\begin{enumerate}
+    \item \textbf{Fat Interface (Breaks ISP):} All five classes have to implement \texttt{UniversityEntityOperations}, which mixes enrollment, billing, payroll stipends, and transcripts in one place. Because of this, \texttt{TeachingAssistant} mixes tuition owed with monthly salary inside \texttt{calculateTuitionOrStipend()}, and uses \texttt{applyScholarshipOrGrant()} to give a salary raise instead of a scholarship.
+
+    \item \textbf{Inconsistent Grant Parameter (Breaks LSP):} The method \texttt{applyScholarshipOrGrant(double)} expects a decimal percentage (like \texttt{0.20}) in four classes, but expects a flat PHP amount (like \texttt{10000}) in \texttt{GraduateStudent}. Because of this mismatch, the menu code has to check \texttt{if (entity instanceof GraduateStudent)} before asking the user for input.
+
+    \item \textbf{No Encapsulation:} All fields across the five classes (\texttt{id}, \texttt{fullName}, \texttt{balance}, \texttt{visaStatus}, \texttt{monthlyStipend}, etc.) are marked \texttt{public}. In Option 7, the menu edits those fields directly without checking for blank names, negative stipends, or misspelled visa statuses.
+
+    \item \textbf{Copy-Pasted Code and Calculation Bugs:} Methods like \texttt{enrollCourse()}, \texttt{dropCourse()}, \texttt{processPayment()}, and \texttt{approveClearance()} are duplicated across all five classes, which caused several bugs:
+    \begin{itemize}
+        \item \texttt{RegularUndergrad.dropCourse()} and \texttt{GraduateStudent.dropCourse()} always run \texttt{totalUnits -= 3}, which gives the wrong total if a student drops a course that is not 3 units.
+        \item \texttt{InternationalExchangeStudent.dropCourse()} and \texttt{TeachingAssistant.dropCourse()} remove the course name without subtracting units at all.
+        \item \texttt{InternationalExchangeStudent.applyScholarshipOrGrant()} subtracts directly from \texttt{balance}, so recalculating tuition right after overwrites \texttt{balance} and wipes out the MOU discount.
+        \item \texttt{dropCourse()} is written in every class, but it is not even available in the console menu.
+    \end{itemize}
+
+    \item \textbf{Long Conditionals and Unsafe Casts:} Option 1 uses a five-way \texttt{if-else instanceof} chain just to print a summary line. Option 7 casts directly to \texttt{(GraduateStudent) target}, \texttt{(InternationalExchangeStudent) target}, or \texttt{(TeachingAssistant) target} without checking the type first, which crashes the program with a \texttt{ClassCastException} if the user picks the wrong index. Typing letters instead of numbers also crashes \texttt{Integer.parseInt()} and \texttt{Double.parseDouble()}.
+
+    \item \textbf{Single Monolithic File (Breaks SRP):} Data models, billing math, record storage, user input, and menu prompts are all mixed inside one file, making it difficult to update or test safely.
+\end{enumerate}
+
+\section{Refactoring Objectives}
+To fix these issues while keeping the app a pure standard-JDK console program, our team set five clear goals:
+\begin{enumerate}
+    \item \textbf{Split into Packages:} Separate interfaces, models, billing/grant strategies, registry storage, console UI, and input helpers into their own files and packages.
+    \item \textbf{Clean Inheritance and Interfaces:} Build a clear hierarchy (\texttt{UniversityPerson} $\rightarrow$ \texttt{AcademicStudent}) paired with small capability interfaces so every class only inherits what actually fits it.
+    \item \textbf{Separate Billing and Grant Logic:} Move tuition formulas and discount math into \texttt{BillingStrategy} and \texttt{GrantPolicy} classes so rate changes never require editing student classes.
+    \item \textbf{Lock Down Data and Prevent Crashes:} Make all fields \texttt{private}, use a \texttt{VisaStatus} enum instead of raw strings, fix the drop-unit and discount bugs, and stop all \texttt{ClassCastException} and \texttt{NumberFormatException} crashes.
+    \item \textbf{Keep Full Console Functionality:} Keep all existing menu features working accurately and add Drop Course directly to the menu.
+\end{enumerate}

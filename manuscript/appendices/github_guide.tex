@@ -1,0 +1,79 @@
+\chapter{AI Disclosure}
+\label{AppendixA}
+
+AI tools were used to help with the following tasks while making this document:
+\begin{itemize}
+    \item Fixing grammatical errors in the text.
+    \item Writing the LaTeX code to reduce the 50pt gap above Chapter 1.
+    \item Checking the finished document for errors or missed problems.
+    \item Helping create tables in LaTeX.
+\end{itemize}
+
+\chapter{GitHub Repository Guide}
+\label{AppendixB}
+
+\section{Repository Link}
+The complete refactored Java project, original legacy file, and LaTeX manuscript files are available in our public GitHub repository:
+\begin{center}
+\url{https://github.com/wattsun-tzu/Final-Req-ITMC212}
+\end{center}
+
+\section{Folder and Package Structure}
+The project is organized into clean folders so reviewers can easily find each layer:
+
+\begin{lstlisting}[language={},numbers=none,caption={Repository Directory Structure}]
+Final-Req-ITMC212/
+|-- README.md                       # Setup steps and architecture overview
+|-- .gitignore                      # Ignores compiled .class and LaTeX temp files
+|-- legacy/
+|   `-- UniversityLegacySystem.java # Original legacy file for reference
+|-- src/edu/university/enrollment/
+|   |-- Main.java                   # Program entry point
+|   |-- interfaces/                 # 5 small capability interfaces (ISP)
+|   |   |-- Billable.java
+|   |   |-- Clearable.java
+|   |   |-- Compensated.java
+|   |   |-- Enrollable.java
+|   |   `-- GrantEligible.java
+|   |-- model/                      # Base classes, 5 roles, Course, VisaStatus
+|   |   |-- AcademicStudent.java
+|   |   |-- Course.java
+|   |   |-- ExternalAuditor.java
+|   |   |-- GraduateStudent.java
+|   |   |-- InternationalExchangeStudent.java
+|   |   |-- RegularUndergrad.java
+|   |   |-- TeachingAssistant.java
+|   |   |-- UniversityPerson.java
+|   |   `-- VisaStatus.java
+|   |-- strategy/                   # Billing and grant strategies (OCP)
+|   |   |-- AuditPerCourseBillingStrategy.java
+|   |   |-- BillingStrategy.java
+|   |   |-- FlatExchangeBillingStrategy.java
+|   |   |-- FlatGrantPolicy.java
+|   |   |-- GrantPolicy.java
+|   |   |-- PercentageDiscountPolicy.java
+|   |   |-- PerUnitBillingStrategy.java
+|   |   `-- SurchargeDiscountPolicy.java
+|   |-- service/                    # Record storage and lookup (SRP)
+|   |   `-- UniversityRegistryService.java
+|   |-- controller/                 # Console menu loop with safe guards
+|   |   `-- ConsoleMenuController.java
+|   `-- util/                       # Safe Scanner input helper
+|       `-- ConsoleInputHelper.java
+`-- manuscript/                     # Overleaf LaTeX manuscript files
+\end{lstlisting}
+
+\section{How to Clone, Compile, and Run}
+Only a standard JDK (Java 11 or newer; tested on OpenJDK 21) is needed—no Maven, Gradle, or external libraries are required.
+
+\begin{lstlisting}[language=bash,numbers=none,caption={Compile and Run on macOS / Linux / Git Bash}]
+git clone https://github.com/wattsun-tzu/Final-Req-ITMC212.git
+cd Final-Req-ITMC212
+javac -d out $(find src -name "*.java")
+java -cp out edu.university.enrollment.Main
+\end{lstlisting}
+
+\begin{lstlisting}[language={},numbers=none,caption={Compile and Run on Windows PowerShell}]
+javac -d out (Get-ChildItem -Recurse -Filter *.java src | ForEach-Object { $_.FullName })
+java -cp out edu.university.enrollment.Main
+\end{lstlisting}

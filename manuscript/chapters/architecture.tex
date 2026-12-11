@@ -1,0 +1,230 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Architectural Framework and Parameter Justification}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{System Use Case Architecture}
+The refactored system keeps the interactive console menu for Registrar and Finance staff while making every action safe and organized. Figure \ref{fig:use-case} shows the Use Case Diagram for the two main user roles (Registrar Officer and Finance Officer) and the operations they perform.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    scale=0.88, transform shape,
+    actor/.style={rectangle, draw=black, rounded corners=2pt, fill=gray!12, minimum width=2.4cm, minimum height=0.8cm, align=center, font=\small\bfseries},
+    usecase/.style={ellipse, draw=black, fill=blue!5, minimum width=4.3cm, minimum height=0.8cm, align=center, font=\footnotesize},
+    systembox/.style={rectangle, draw=black, thick, dashed, inner sep=12pt}
+]
+    % Use cases inside system boundary
+    \node[usecase] (uc1) at (0, 4.2) {List All Registered Records};
+    \node[usecase] (uc2) at (0, 3.1) {Register New Person};
+    \node[usecase] (uc3) at (0, 2.0) {Enroll / Drop Course};
+    \node[usecase] (uc4) at (0, 0.9) {Update Special Attributes};
+    \node[usecase] (uc5) at (0, -0.2) {Assess Tuition / Fees};
+    \node[usecase] (uc6) at (0, -1.3) {Apply Grant or Stipend Raise};
+    \node[usecase] (uc7) at (0, -2.4) {Process Payment};
+    \node[usecase] (uc8) at (0, -3.5) {View Record \& Clearance};
+
+    \node[systembox, fit=(uc1)(uc2)(uc3)(uc4)(uc5)(uc6)(uc7)(uc8), label={[font=\small\bfseries]above:University Enrollment \& Billing System (OOP v2.0)}] (sys) {};
+
+    % Actors
+    \node[actor] (reg) at (-5.3, 2.3) {Registrar\\Officer};
+    \node[actor] (fin) at (5.3, -1.3) {Finance\\Officer};
+
+    % Registrar associations
+    \draw (reg.east) -- (uc1.west);
+    \draw (reg.east) -- (uc2.west);
+    \draw (reg.east) -- (uc3.west);
+    \draw (reg.east) -- (uc4.west);
+    \draw (reg.east) -- (uc8.west);
+
+    % Finance associations
+    \draw (fin.west) -- (uc1.east);
+    \draw (fin.west) -- (uc5.east);
+    \draw (fin.west) -- (uc6.east);
+    \draw (fin.west) -- (uc7.east);
+    \draw (fin.west) -- (uc8.east);
+\end{tikzpicture}
+\caption{Use Case Diagram of the Refactored University Enrollment and Billing System}
+\label{fig:use-case}
+\end{figure}
+
+\section{Hybrid Inheritance and Strategy UML Class Diagram}
+Because the five user types share common traits (ID, name, courses, payments) but have very different rules for credit units, fees, and stipends, we used a \textbf{Hybrid Inheritance + Strategy} design:
+\begin{itemize}
+    \item \texttt{UniversityPerson} is the abstract base class. It implements \texttt{Enrollable}, \texttt{Billable}, and \texttt{Clearable}, and holds shared data (\texttt{id}, \texttt{fullName}, \texttt{enrolledCourses}, \texttt{billingStrategy}, and \texttt{totalPaid}).
+    \item \texttt{AcademicStudent} extends \texttt{UniversityPerson} and adds credit-unit rules (\texttt{maxUnitLoad} and checking that courses have positive units). \texttt{RegularUndergrad}, \texttt{GraduateStudent}, \texttt{InternationalExchangeStudent}, and \texttt{TeachingAssistant} all extend \texttt{AcademicStudent}.
+    \item \texttt{ExternalAuditor} extends \texttt{UniversityPerson} directly instead of \texttt{AcademicStudent}. Auditors do not earn academic credits and only receive a Certificate of Attendance, so they should not inherit credit-unit rules.
+    \item Extra roles are handled by small interfaces: \texttt{GrantEligible} for users who can get scholarships or discounts (via a \texttt{GrantPolicy}), and \texttt{Compensated} only for \texttt{TeachingAssistant} payroll stipends.
+\end{itemize}
+
+Figure \ref{fig:uml-class} shows the full UML Class Diagram of the refactored system.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    scale=0.72, transform shape,
+    iface/.style={rectangle, draw=black, fill=yellow!12, rounded corners=2pt, minimum width=2.8cm, align=center, font=\scriptsize},
+    abs/.style={rectangle, draw=black, thick, fill=blue!10, minimum width=4.6cm, align=left, font=\scriptsize},
+    cls/.style={rectangle, draw=black, fill=green!8, minimum width=3.2cm, align=left, font=\scriptsize},
+    strat/.style={rectangle, draw=black, fill=orange!10, minimum width=3.4cm, align=left, font=\scriptsize},
+    ctrl/.style={rectangle, draw=black, fill=purple!8, minimum width=3.8cm, align=left, font=\scriptsize},
+    inherit/.style={-{Triangle[open, length=6pt, width=5pt]}, thick},
+    impl/.style={-{Triangle[open, length=6pt, width=5pt]}, dashed, thick},
+    comp/.style={{Diamond[length=6pt, width=4pt]}-, thick},
+    dep/.style={->, dashed}
+]
+    % Row 1: Capability Interfaces
+    \node[iface] (ienr) at (-6.8, 7.2) {\textit{$\ll$interface$\gg$}\\\textbf{Enrollable}};
+    \node[iface] (ibil) at (-3.4, 7.2) {\textit{$\ll$interface$\gg$}\\\textbf{Billable}};
+    \node[iface] (iclr) at (0.0, 7.2) {\textit{$\ll$interface$\gg$}\\\textbf{Clearable}};
+    \node[iface] (igrnt) at (3.6, 7.2) {\textit{$\ll$interface$\gg$}\\\textbf{GrantEligible}};
+    \node[iface] (icomp) at (7.0, 7.2) {\textit{$\ll$interface$\gg$}\\\textbf{Compensated}};
+
+    % Row 2: Abstract Root + Strategies
+    \node[abs] (up) at (-2.0, 4.4) {
+        \textit{$\ll$abstract$\gg$ \textbf{UniversityPerson}}\\[2pt]
+        \texttt{- id: String}\\
+        \texttt{- fullName: String}\\
+        \texttt{- enrolledCourses: List<Course>}\\
+        \texttt{- billingStrategy: BillingStrategy}\\
+        \texttt{- totalPaid: double}\\
+        \rule{4.4cm}{0.3pt}\\
+        \texttt{+ getTotalUnits(): int}\\
+        \texttt{+ dropCourse(code): boolean}\\
+        \texttt{+ processPayment(amt): boolean}\\
+        \texttt{+ formatOfficialRecord(): String}
+    };
+
+    \node[strat] (bstrat) at (-8.0, 4.4) {
+        \textit{$\ll$interface$\gg$}\\
+        \textbf{BillingStrategy}\\[2pt]
+        \texttt{+ calculateGrossFee()}\\
+        \rule{3.2cm}{0.3pt}\\
+        \textit{Impls:}\\
+        \texttt{PerUnitBillingStrategy}\\
+        \texttt{FlatExchangeBillingStrategy}\\
+        \texttt{AuditPerCourseBillingStrategy}
+    };
+
+    \node[strat] (gpol) at (5.3, 4.4) {
+        \textit{$\ll$interface$\gg$}\\
+        \textbf{GrantPolicy}\\[2pt]
+        \texttt{+ configure(val)}\\
+        \texttt{+ calculateDiscount(gross)}\\
+        \rule{3.2cm}{0.3pt}\\
+        \textit{Impls:}\\
+        \texttt{PercentageDiscountPolicy}\\
+        \texttt{FlatGrantPolicy}\\
+        \texttt{SurchargeDiscountPolicy}
+    };
+
+    % Row 3: AcademicStudent & ExternalAuditor
+    \node[abs] (acad) at (-2.6, 0.7) {
+        \textit{$\ll$abstract$\gg$ \textbf{AcademicStudent}}\\[2pt]
+        \texttt{- maxUnitLoad: int}\\
+        \rule{4.4cm}{0.3pt}\\
+        \texttt{+ enrollCourse(Course): boolean}
+    };
+
+    \node[cls] (aud) at (4.6, 0.7) {
+        \textbf{ExternalAuditor}\\[2pt]
+        \texttt{- organization: String}\\
+        \texttt{- grantPolicy: GrantPolicy}\\
+        \rule{3.0cm}{0.3pt}\\
+        \texttt{+ enrollCourse(Course)}
+    };
+
+    % Row 4: Concrete AcademicStudent Subclasses
+    \node[cls] (ug) at (-7.8, -2.5) {
+        \textbf{RegularUndergrad}\\[2pt]
+        \texttt{- program: String}\\
+        \texttt{- grantPolicy: GrantPolicy}\\
+        \texttt{MAX\_UNITS = 24}
+    };
+    \node[cls] (gr) at (-4.0, -2.5) {
+        \textbf{GraduateStudent}\\[2pt]
+        \texttt{- thesisTopic: String}\\
+        \texttt{- grantPolicy: GrantPolicy}\\
+        \texttt{MAX\_UNITS = 12}
+    };
+    \node[cls] (ex) at (0.0, -2.5) {
+        \textbf{InternationalExchange}\\[2pt]
+        \texttt{- homeUniversity: String}\\
+        \texttt{- visaStatus: VisaStatus}\\
+        \texttt{- grantPolicy: GrantPolicy}
+    };
+    \node[cls] (ta) at (4.2, -2.5) {
+        \textbf{TeachingAssistant}\\[2pt]
+        \texttt{- assignedCourse: String}\\
+        \texttt{- monthlyStipend: double}\\
+        \texttt{+ applyStipendRaise(r)}
+    };
+
+    % Row 5: Service, Controller, Value Objects
+    \node[ctrl] (svc) at (-5.6, -5.3) {
+        \textbf{UniversityRegistryService}\\[2pt]
+        \texttt{- records: List<UniversityPerson>}\\
+        \texttt{+ register(person), findByIndex()}
+    };
+    \node[ctrl] (ctrl) at (0.0, -5.3) {
+        \textbf{ConsoleMenuController}\\[2pt]
+        \texttt{- registry: UniversityRegistryService}\\
+        \texttt{- input: ConsoleInputHelper}\\
+        \texttt{+ run(): void}
+    };
+    \node[ctrl] (vo) at (5.6, -5.3) {
+        \textbf{Value Objects \& Util}\\[2pt]
+        \texttt{Course (final, immutable)}\\
+        \texttt{VisaStatus (enum)}\\
+        \texttt{ConsoleInputHelper}
+    };
+
+    % Interface realization arrows
+    \draw[impl] (up.north) -- ++(0,0.4) -| (ienr.south);
+    \draw[impl] (up.north) -- ++(0,0.4) -| (ibil.south);
+    \draw[impl] (up.north) -- ++(0,0.4) -| (iclr.south);
+
+    % Strategy composition
+    \draw[comp] (up.west) -- (bstrat.east);
+    \draw[dep] (aud.north east) -- (gpol.south);
+    \draw[impl] (aud.north) |- (igrnt.south);
+    \draw[impl] (ta.east) -- ++(1.1,0) |- (icomp.south);
+
+    % Inheritance arrows
+    \draw[inherit] (acad.north) -- (up.south -| acad.north);
+    \draw[inherit] (aud.north west) -- (up.south east);
+    \draw[inherit] (ug.north) -- ++(0,0.5) -| (acad.south);
+    \draw[inherit] (gr.north) -- ++(0,0.5) -| (acad.south);
+    \draw[inherit] (ex.north) -- ++(0,0.5) -| (acad.south);
+    \draw[inherit] (ta.north) -- ++(0,0.5) -| (acad.south);
+
+    % Service / Controller links
+    \draw[dep] (ctrl.west) -- (svc.east);
+    \draw[dep] (ctrl.east) -- (vo.west);
+\end{tikzpicture}
+\caption{UML Class Diagram of the Refactored Hybrid Inheritance and Strategy Architecture}
+\label{fig:uml-class}
+\end{figure}
+
+\section{Justification of Data Types, Parameters, and Design Choices}
+Every data type and class structure we chose directly fixes a weakness in the legacy code:
+\begin{itemize}
+    \item \textbf{\texttt{Course} (\texttt{final} immutable class):} Replaces raw \texttt{"IT202 (3u)"} strings with \texttt{code} and \texttt{units}. Lets \texttt{getTotalUnits()} add up exact units from the list, permanently fixing the legacy \texttt{totalUnits -= 3} drop bug.
+    \item \textbf{\texttt{VisaStatus} (\texttt{enum}):} Uses \texttt{ACTIVE}, \texttt{EXPIRED}, and \texttt{PENDING} instead of raw strings to prevent typos and reject invalid inputs right away.
+    \item \textbf{\texttt{enrolledCourses} (\texttt{private final List<Course>}):} Exposed through \texttt{Collections.unmodifiableList()} so outside code cannot add or remove courses without passing unit-cap or visa checks.
+    \item \textbf{\texttt{BillingStrategy} (interface):} Keeps tuition formulas separate from student classes. If tuition rates change, only the strategy class needs to be updated (OCP).
+    \item \textbf{\texttt{GrantPolicy} (interface):} Fixes the legacy bug where percentages and flat PHP grants were mixed in one method. Each policy checks its own valid range, provides its own prompt, and keeps its discount saved across reassessments.
+    \item \textbf{\texttt{Compensated} (interface):} Used only by \texttt{TeachingAssistant} to separate monthly payroll stipends from student scholarships (ISP).
+    \item \textbf{\texttt{ExternalAuditor} extends \texttt{UniversityPerson} directly:} Keeps auditors out of \texttt{AcademicStudent} since they do not earn credit units (LSP).
+    \item \textbf{\texttt{Optional<UniversityPerson>}:} Returned by \texttt{UniversityRegistryService} lookups instead of \texttt{null} so missing indexes are handled safely.
+\end{itemize}
+
+\section{Consistent Balance Calculation}
+In the legacy code, three different methods edited the same \texttt{balance} variable directly, which caused discounts to disappear if tuition was recalculated. In our refactored version, \texttt{totalPaid} simply tracks total payments made, and the current balance is always computed fresh from the current courses, grant policy, and payments:
+\begin{equation}
+\text{NetBalance}_{\text{standard}} = \max\!\big(0,\; \text{GrossAssessment} - \text{GrantDiscount}\big) - \text{TotalPaid}
+\end{equation}
+For \texttt{TeachingAssistant}, where the monthly stipend offsets tuition and can result in a net credit payable to the TA:
+\begin{equation}
+\text{NetBalance}_{\text{TA}} = \text{GrossTuition} - \text{MonthlyStipend} - \text{TotalPaid}
+\end{equation}
+Because both formulas recalculate cleanly every time, checking tuition multiple times never erases a discount or causes balance drift.

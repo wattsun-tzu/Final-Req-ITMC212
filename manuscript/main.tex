@@ -1,0 +1,139 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% filename    : main.tex
+% description : DCS Technical Manuscript — University Enrollment & Billing System OOP Refactoring
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% BUGFIX: Save LaTeX kernel version of \@xfloat
+\makeatletter
+\let\my@xfloat\@xfloat
+\makeatother
+
+% Ateneo de Naga DCS ETD class
+\documentclass[oneside]{etd}
+
+% BUGFIX: Create a modified copy of \@xfloat using the kernel definition
+\makeatletter
+\def\@xfloat#1[#2]{
+	\my@xfloat#1[#2]%
+	\def\baselinestretch{1}%
+	\@normalsize \normalsize
+}
+\makeatother
+
+\usepackage{graphicx}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,arrows.meta,shapes.geometric,shapes.multipart,fit}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{url}
+
+\definecolor{javared}{rgb}{0.6,0,0}
+\definecolor{javagreen}{rgb}{0.25,0.5,0.35}
+\definecolor{javapurple}{rgb}{0.5,0,0.35}
+\definecolor{javadocblue}{rgb}{0.25,0.35,0.75}
+\definecolor{codebg}{rgb}{0.97,0.97,0.98}
+
+\lstset{
+    language=Java,
+    backgroundcolor=\color{codebg},
+    basicstyle=\linespread{0.85}\ttfamily\footnotesize,
+    keywordstyle=\color{javapurple}\bfseries,
+    stringstyle=\color{javared},
+    commentstyle=\color{javagreen},
+    morecomment=[s][\color{javadocblue}]{/**}{*/},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=8pt,
+    tabsize=4,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{gray!40},
+    showspaces=false,
+    showstringspaces=false
+}
+
+\graphicspath{{figures/}{./}}
+
+\makeindex
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% TODO: Replace placeholder names, adviser, and panel members before PDF export
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\title{Spaghetti S-OOP: Refactoring the Legacy University Enrollment and Billing System Using Object-Oriented Principles}
+\department{Computer Science}
+\BSthesis
+\degreemonth{December}
+\degreeyear{2026}
+
+\fourstudents
+{Member One Full Name}
+{Member Two Full Name}
+{Member Three Full Name}
+{Member Four Full Name}
+
+\studentsheader
+{Member1, Member2, Member3, Member4}
+
+\fourdegrees
+{Information Technology}
+{Information Technology}
+{Information Technology}
+{Information Technology}
+
+\advisor
+{Adviser's Name}
+\threemembers
+{First Panel Member}
+{Second Panel Member}
+{Third Panel Member}
+\deanandchair
+{Dean's Name}
+{Chair's Name}
+
+\keywords{Object-Oriented Programming, Refactoring, SOLID Principles, Strategy Pattern, Java, Software Architecture}
+
+\begin{document}
+
+\maketitle
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                         ABSTRACT                                        %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{abstract}
+Single-file legacy console apps often become hard to maintain because of copy-pasted code, public fields, rigid \texttt{if-else} chains, and oversized interfaces. This paper documents how we audited and refactored \texttt{UniversityLegacySystem.java}, a console Java application used for university registration, course enrollment, tuition billing, grants or stipends, and exam clearance. During our audit, we found six major design flaws and bugs, including a fat interface (\texttt{UniversityEntityOperations}), exposed \texttt{public} fields, a hardcoded \texttt{totalUnits -= 3} drop bug, conflicting scholarship parameters, and unsafe casts that crash with \texttt{ClassCastException}. We fixed these problems by splitting the code into modular files across six packages (\texttt{interfaces}, \texttt{model}, \texttt{strategy}, \texttt{service}, \texttt{controller}, and \texttt{util}). The new architecture combines a clean two-level hierarchy (\texttt{UniversityPerson} $\rightarrow$ \texttt{AcademicStudent}) with five small capability interfaces (\texttt{Enrollable}, \texttt{Billable}, \texttt{Clearable}, \texttt{GrantEligible}, and \texttt{Compensated}) plus separate \texttt{BillingStrategy} and \texttt{GrantPolicy} classes. Testing confirms that all console features still work properly while eliminating the runtime crashes and billing bugs.
+\end{abstract}
+
+\begingroup
+\renewcommand*{\addvspace}[1]{}
+\tableofcontents
+\listoffigures
+% \listoftables
+\endgroup
+
+\beginbody
+\pagenumbering{arabic}
+
+\include{chapters/assessment}
+\include{chapters/architecture}
+\include{chapters/methodology}
+\include{chapters/evaluation}
+
+\appendix
+\include{appendices/github_guide}
+
+% \nocite{*}
+% \bibliographystyle{siam}
+{
+\singlespace
+% \bibliography{references}
+}
+
+\end{document}

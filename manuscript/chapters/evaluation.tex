@@ -1,0 +1,48 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{System Evaluation}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Structural Consistency and Complexity Comparison}
+Compared to the original single-file program, the refactored OOP architecture improves structure and maintainability in several concrete ways:
+\begin{itemize}
+    \item \textbf{Modular Packages (SRP):} Replaced one monolithic file with six focused packages separating interfaces, models, strategies, registry storage, console controller, and input helpers.
+    \item \textbf{Complete Encapsulation:} Replaced exposed \texttt{public} fields with \texttt{private} fields, validated setters, and unmodifiable course lists.
+    \item \textbf{Segregated Interfaces (ISP):} Replaced the single bloated \texttt{UniversityEntityOperations} interface with five focused capability interfaces.
+    \item \textbf{Crash-Free Polymorphism:} Eliminated unchecked downcasts in the admin update menu and broke the large \texttt{main} method into small, readable handler methods.
+    \item \textbf{Zero Duplication:} Shared enrollment, dropping, payment, and clearance logic is inherited or composed instead of copy-pasted across all five classes.
+\end{itemize}
+
+\subsection{Time and Space Complexity}
+Let $N$ be the number of registered people and $C$ be the number of courses taken by one person:
+\begin{itemize}
+    \item \textbf{Lookup by Index (\texttt{findByIndex}):} $O(1)$ time using \texttt{ArrayList}, $O(1)$ extra space.
+    \item \textbf{Duplicate ID Check (\texttt{findById}):} $O(N)$ linear scan. Fast enough for a console app, and easy to upgrade to $O(1)$ later using a \texttt{HashMap} inside \texttt{UniversityRegistryService}.
+    \item \textbf{Enroll, Drop, and Unit Total:} $O(C)$ time where $C$ is small (typically under 10 courses per semester), guaranteeing exact unit counts every time.
+    \item \textbf{Tuition Assessment and Payment:} $O(C)$ to sum units, followed by $O(1)$ math inside \texttt{BillingStrategy} and \texttt{GrantPolicy}.
+    \item \textbf{Memory Usage:} $O(N \cdot \bar{C})$, scaling linearly with the number of stored people and their courses.
+\end{itemize}
+
+\section{Functional Testing Results}
+We compiled the refactored project with \texttt{javac} with zero errors and tested both normal and edge-case scenarios in the console:
+\begin{enumerate}
+    \item \textbf{Accurate Course Dropping:} Enrolling \texttt{RegularUndergrad} Maria Santos in a 5-unit course (\texttt{IT202}) and dropping it returned \texttt{Updated Units: 0}, confirming the old \texttt{totalUnits -= 3} bug is gone.
+    \item \textbf{Tuition, Grant, Payment, and Clearance:} Enrolling Maria Santos in a 4-unit course (\texttt{CS101}) billed PHP 10,500 gross, applied a 20\% scholarship (-PHP 2,100) for PHP 8,400 net, and accepted an PHP 8,400 payment to reach PHP 0.00 and \texttt{CLEARED for exams}.
+    \item \textbf{Separate TA Stipend Handling:} Giving \texttt{TeachingAssistant} Elena Reyes a 10\% stipend raise through \texttt{Compensated} updated her stipend from PHP 18,000.00 to PHP 19,800.00 and updated her net ledger to -PHP 13,800.00 without touching scholarship code.
+    \item \textbf{Safe Admin Updates:} Selecting an Undergraduate (index 0) in Option 8 and choosing Update Thesis Topic safely printed \texttt{[ERROR] Selected record (UNDERGRAD) is not a Graduate Student. Operation safely rejected} instead of crashing.
+    \item \textbf{Visa Checks:} Changing \texttt{InternationalExchangeStudent} Kenji Takahashi's visa to \texttt{EXPIRED} immediately blocked new course enrollment and put his clearance on \texttt{HOLD}.
+\end{enumerate}
+
+\section{Capabilities and Limitations}
+\subsection{Strengths and Capabilities}
+\begin{itemize}
+    \item \textbf{Easy to Extend (OCP):} Adding a new student type or a new billing rule only requires adding a new subclass or strategy class without changing existing models.
+    \item \textbf{Crash-Resistant Input:} Bad numbers, negative payments, out-of-range discounts, duplicate IDs, and invalid visa inputs are caught cleanly with clear error messages.
+    \item \textbf{Standard JDK Only:} Runs anywhere with Java 11 or newer and needs zero external libraries.
+\end{itemize}
+
+\subsection{Limitations and Future Improvements}
+\begin{itemize}
+    \item \textbf{In-Memory Storage:} Records are stored in an \texttt{ArrayList}, so data resets when the program closes. Since storage is isolated in \texttt{UniversityRegistryService}, adding a database (SQLite/MySQL) or JSON file saver later will not require changing the models or menu.
+    \item \textbf{Floating-Point Money Values:} Amounts use \texttt{double} to stay simple and match the legacy program. For a real production finance system, switching to \texttt{java.math.BigDecimal} is recommended to avoid rounding errors.
+    \item \textbf{Console-Only UI:} The app currently runs in the terminal, though because the logic is separated from \texttt{Scanner} and \texttt{System.out}, a GUI or web interface can be added later without rewriting the core classes.
+\end{itemize}
